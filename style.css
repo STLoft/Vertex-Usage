@@ -1,6 +1,7 @@
 #vertex-usage { --vu-muted: var(--SmartThemeEmColor, #aaa); --vu-line: var(--SmartThemeBorderColor, #555); }
-#vertex-usage .inline-drawer-content { padding: 8px 0; display: flex; flex-direction: column; gap: 10px; }
-#vertex-usage .inline-drawer-content > * { margin: 0; }
+#vertex-usage .inline-drawer-content { padding: 8px 0; }
+#vertex-usage .vu-settings-body { display: flex; flex-direction: column; gap: 10px; }
+#vertex-usage .vu-settings-body > * { margin: 0; }
 #vertex-usage label { display: flex; flex-direction: column; gap: 4px; margin: 0; font-size: .9em; min-width: 0; }
 #vertex-usage label > small, #vertex-usage legend { color: var(--vu-muted); font-size: .85em; }
 #vertex-usage .vu-check { flex-direction: row; align-items: center; gap: 8px; }

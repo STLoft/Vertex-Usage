@@ -8,7 +8,7 @@ import { installLocalObserver, summarizeLocal } from './local-usage.mjs';
 import { mergeHistory, hasCoverage, summarizeCredit, retainedCalibration, balanceView } from './credit-period.mjs';
 import { createFloating, balanceMessages, LAYOUTS } from './floating-ui.mjs?v=0.6.5';
 
-const VERSION = '0.6.5';
+const VERSION = '0.6.6';
 const DAY = 86400000;
 const ctx = () => SillyTavern.getContext();
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -291,7 +291,7 @@ function connect(account) {
 function buildUI() {
     root = document.createElement('div'); root.id = 'vertex-usage'; root.className = 'inline-drawer';
     root.innerHTML = `<div class="inline-drawer-toggle inline-drawer-header"><b>Vertex Usage</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
-    <div class="inline-drawer-content"><div class="vu-toolbar"><select id="vu-profile" class="text_pole" aria-label="조회할 Vertex 프로필"></select><button id="vu-refresh" class="menu_button" type="button" data-busy>새로고침</button></div>
+    <div class="inline-drawer-content"><div class="vu-settings-body"><div class="vu-toolbar"><select id="vu-profile" class="text_pole" aria-label="조회할 Vertex 프로필"></select><button id="vu-refresh" class="menu_button" type="button" data-busy>새로고침</button></div>
     <div class="vu-grid"><label><small>확인 방식</small><select id="vu-source" class="text_pole"><option value="local">대화 기록</option><option value="monitoring">Google 프로젝트</option></select></label>
     <label><small>기간</small><select id="vu-days" class="text_pole">${[1, 7, 30].map(days => option(String(days), `${days}일`, String(config().days))).join('')}<option value="credit">크레딧 기간</option></select></label></div>
     <label class="vu-check"><input id="vu-follow" type="checkbox">채팅 프로필 따라가기</label>
@@ -323,7 +323,7 @@ function buildUI() {
     <details class="vu-sub"><summary>다른 프로젝트 조회</summary><form id="vu-project-form"><label><small>프로젝트 ID</small><input id="vu-project" class="text_pole" placeholder="기본: JSON의 프로젝트" required></label><p class="vu-note">대상 프로젝트에도 Monitoring 뷰어 권한이 필요합니다.</p><button class="menu_button" type="submit">변경</button></form></details>
     <details class="vu-sub"><summary>등록된 인증 관리</summary><div id="vu-account-list"></div><p class="vu-note">삭제해도 Google Cloud의 키는 그대로입니다.</p></details></details>
     </div>
-    <div class="vu-footer"><span>v${VERSION}</span><button id="vu-export" class="menu_button" type="button">내보내기</button></div></div>`;
+    <div class="vu-footer"><span>v${VERSION}</span><button id="vu-export" class="menu_button" type="button">내보내기</button></div></div></div>`;
     document.querySelector('#extensions_settings2').append(root);
     detail = document.createElement('dialog'); detail.id = 'vertex-usage-detail';
     detail.setAttribute('aria-labelledby', 'vu-detail-title');
