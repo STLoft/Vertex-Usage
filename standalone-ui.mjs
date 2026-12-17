@@ -1,14 +1,14 @@
 import { getCurrentUserHandle } from '../../../user.js';
 import { BrowserVault } from './vault.mjs';
-import { importCredential, projectId, queryUsage, clearToken, MAX_LOOKBACK } from './monitoring.mjs?v=0.6.4';
+import { importCredential, projectId, queryUsage, clearToken, MAX_LOOKBACK } from './monitoring.mjs?v=0.6.5';
 import { summarizeMonitoring } from './monitoring-cost.mjs';
 import { secret_state, SECRET_KEYS } from '../../../secrets.js';
 import { getTokenCountAsync } from '../../../tokenizers.js';
 import { installLocalObserver, summarizeLocal } from './local-usage.mjs';
 import { mergeHistory, hasCoverage, summarizeCredit, retainedCalibration, balanceView } from './credit-period.mjs';
-import { createFloating, balanceMessages, LAYOUTS } from './floating-ui.mjs?v=0.6.4';
+import { createFloating, balanceMessages, LAYOUTS } from './floating-ui.mjs?v=0.6.5';
 
-const VERSION = '0.6.4';
+const VERSION = '0.6.5';
 const DAY = 86400000;
 const ctx = () => SillyTavern.getContext();
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,6 +25,7 @@ let vault;
 let root;
 let floating;
 let detail;
+let creditSum = null;
 
 function config() {
     ctx().extensionSettings.vertexUsage ??= {};
@@ -69,7 +70,7 @@ const inputDate = value => value ? `${new Date(value).getFullYear()}-${String(ne
 function renderCredit() {
     const credit = config().credit;
     const target = node('#vu-credit-summary');
-    if (!credit) { target.innerHTML = ''; floating?.render(null); return; }
+    if (!credit) { target.innerHTML = ''; floating?.render(null); creditSum = null; globalThis.SideDock?.update(); return; }
     const sum = summarizeCredit(credit, { snapshots: state.snapshots, localRows: state.localRows,
         modes: config().modes, links: config().links, catalog: state.catalog });
     const view = balanceView(sum);
@@ -84,8 +85,26 @@ function renderCredit() {
         <div class="vu-card"><small>잔액 추정</small><span>${balance}</span></div></div>
         ${warnings.map(text => `<p class="vu-note vu-warn">${text}</p>`).join('')}`;
     node('#vu-credit-anchor').textContent = credit.calibration ? `저장된 기준 ${usd(credit.calibration.remaining)} · ${stamp(credit.calibration.at)} · 비워 두면 유지` : '';
-    floating?.render(sum);
+    floating?.render(sum); creditSum = sum; globalThis.SideDock?.update();
     detail.querySelector('.vu-detail-content').innerHTML = target.innerHTML;
+}
+
+// Side Dock이 설치돼 있으면 크레딧 카드를 보탠다. 없으면 아무 일도 하지 않는다.
+function registerDock() {
+    const dockCard = { id: 'vertex-usage', title: 'Vertex Usage', floating: '#vertex-usage-floating',
+        open: () => { if (!detail.open) detail.showModal(); },
+        refresh: force => state.busy ? undefined : refresh(force),
+        get() {
+            if (!creditSum) return { state: 'off', note: '확장 설정에서 크레딧을 입력하면 잔액이 보입니다.' };
+            const view = balanceView(creditSum), known = view.low !== null;
+            const fetched = Math.max(0, ...[...state.snapshots.values()].map(snapshot => snapshot?.fetchedAt || 0));
+            return { state: state.errorCode ? 'stale' : 'ok', checkedAt: fetched || undefined,
+                bars: [{ label: '크레딧', short: '$', left: known ? view.low / creditSum.amount * 100 : null }],
+                rows: [...(known ? [['잔액', `${view.partial ? '≈ ' : ''}${range(view.low, view.high)}`]] : []), ['기간', creditSum.expired ? '만료' : `${creditSum.daysLeft}일 남음`]],
+                note: view.status === 'ready' || view.status === 'expired' ? '' : balanceMessages[view.status] };
+        } };
+    if (globalThis.SideDock) globalThis.SideDock.register(dockCard);
+    else document.addEventListener('side-dock-ready', () => globalThis.SideDock.register(dockCard), { once: true });
 }
 
 function localIdentity(data) {
@@ -428,7 +447,7 @@ jQuery(async () => {
         await vault.open(); state.accounts = await vault.list();
         try { state.localRows = await vault.observations(); } catch { state.localRows = []; }
         try { const response = await fetch(new URL('./prices.json', import.meta.url)); if (response.ok) state.catalog = await response.json(); } catch { /* Usage counts still work without prices. */ }
-        buildUI(); renderControls(); render();
+        buildUI(); renderControls(); render(); registerDock();
         installLocalObserver({ identify: localIdentity, estimateInput: getTokenCountAsync, record: async row => {
             state.localRows.push(row);
             try { await vault.saveObservation(row); } catch { state.message = '사용량은 현재 탭에만 보관 중입니다. 브라우저 저장소를 확인하세요.'; }
